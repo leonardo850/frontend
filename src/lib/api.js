@@ -1,7 +1,14 @@
 import axios from 'axios';
 
+const publicApiUrl = 'https://lebux-api.onrender.com';
+const apiUrl = process.env.REACT_APP_API_URL || (
+  window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+    ? 'http://localhost:3001'
+    : publicApiUrl
+);
+
 const api = axios.create({
-  baseURL: process.env.REACT_APP_API_URL || 'http://localhost:3001',
+  baseURL: apiUrl,
   timeout: 30000,
 });
 
@@ -14,10 +21,12 @@ api.interceptors.request.use(config => {
 api.interceptors.response.use(
   res => res,
   err => {
-    if (err.response?.status === 401) {
+    const requestUrl = err.config?.url || '';
+    const isAuthAttempt = requestUrl.includes('/api/auth/login') || requestUrl.includes('/api/auth/register');
+
+    if (err.response?.status === 401 && !isAuthAttempt) {
       localStorage.removeItem('lebux_token');
       localStorage.removeItem('lebux_user');
-      window.location.reload();
     }
     return Promise.reject(err);
   }
