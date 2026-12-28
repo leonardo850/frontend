@@ -78,7 +78,7 @@ export default function App() {
     if (!['light', 'pink'].includes(theme)) {
       setTheme('dark');
     }
-  }, [isAutoPinkTheme]);
+  }, [isAutoPinkTheme, theme]);
 
   const toggleTheme = () => {
     setTheme((current) => {

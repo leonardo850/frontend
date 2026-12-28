@@ -10,17 +10,10 @@ export default function BarbershopPage({ shop, navigate }) {
   const locationState = location.state || {};
   const [fullShop, setFullShop] = useState(shop || locationState.shop);
   const [selectedService, setSelectedService] = useState(locationState.service || null);
-  const [shopFavorited, setShopFavorited] = useState(() => getFavoriteIds('shop', user?.id).includes((shop || locationState.shop)?.id));
   const [favServices, setFavServices] = useState(() => getFavoriteIds('service', user?.id));
 
   const today = new Date();
   const todayStr = today.toISOString().split('T')[0];
-
-  const handleToggleShopFavorite = () => {
-    if (!fullShop?.id) return;
-    const nextIds = toggleFavorite('shop', user?.id, fullShop.id);
-    setShopFavorited(nextIds.includes(fullShop.id));
-  };
 
   const handleToggleServiceFavorite = (svc) => {
     if (!svc?.id) return;
@@ -29,9 +22,8 @@ export default function BarbershopPage({ shop, navigate }) {
   };
 
   useEffect(() => {
-    setShopFavorited(getFavoriteIds('shop', user?.id).includes(fullShop?.id));
     setFavServices(getFavoriteIds('service', user?.id));
-  }, [user, fullShop?.id]);
+  }, [user]);
 
   useEffect(() => {
     if (!fullShop?.id) {

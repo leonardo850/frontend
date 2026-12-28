@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import { barbershopsAPI, appointmentsAPI } from '../lib/api';
 import { useAuth } from '../hooks/useAuth';
@@ -20,18 +20,18 @@ export default function BookingPage({ shop, service, navigate }) {
 
   const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(''), 2600); };
 
-  const dates = Array.from({ length: 7 }, (_, i) => {
+  const dates = useMemo(() => Array.from({ length: 7 }, (_, i) => {
     const d = new Date(); d.setDate(d.getDate() + i);
     return {
       label: d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', ''),
       num: d.getDate(),
       value: d.toISOString().split('T')[0]
     };
-  });
+  }), []);
 
   useEffect(() => {
     if (!selectedDate) { setSelectedDate(dates[0].value); }
-  }, []);
+  }, [dates, selectedDate]);
 
   useEffect(() => {
     if (!selectedDate || !activeShop?.id || !activeService?.id) return;

@@ -186,7 +186,6 @@ export default function SignupSteps({ onComplete, onCancel, defaultCompanyType =
 
   const isCompanyFlow = formData.companyType && formData.companyType !== 'none';
   const totalSteps = isCompanyFlow ? (formData.offerServices === true ? 4 : 3) : 3;
-  const finalStep = totalSteps;
 
   return (
     <div style={{ background: 'var(--dark)', minHeight: '100vh', padding: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>

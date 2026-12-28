@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { getFavoriteIds, toggleFavorite } from '../lib/favorites';
 import { barbershopsAPI } from '../lib/api';
@@ -49,7 +49,7 @@ export default function HomePage({ navigate }) {
     }
   };
 
-  const fetchFromAPI = async (searchValue, manualLocationValue, coords, retriesLeft = 2) => {
+  const fetchFromAPI = useCallback(async (searchValue, manualLocationValue, coords, retriesLeft = 2) => {
     if (retryTimeoutRef.current) clearTimeout(retryTimeoutRef.current);
     if (abortRef.current) abortRef.current.abort();
     const controller = new AbortController();
@@ -88,7 +88,7 @@ export default function HomePage({ navigate }) {
         }, 4000);
       }
     }
-  };
+  }, []);
 
   // Auto-carregar endereço do usuário logado (só para exibição)
   useEffect(() => {
@@ -98,12 +98,12 @@ export default function HomePage({ navigate }) {
     setLocationText(fullAddress);
     setLocationApplied(false);
     fetchFromAPI('', '', null);
-  }, [user?.id]);
+  }, [fetchFromAPI, user?.address, user?.city, user?.state]);
 
   useEffect(() => {
     if (user?.address && user?.city) return;
     fetchFromAPI('', '', null);
-  }, []);
+  }, [fetchFromAPI, user?.address, user?.city]);
 
   useEffect(() => {
     setFavShops(getFavoriteIds('shop', user?.id));

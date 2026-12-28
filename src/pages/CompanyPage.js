@@ -6,6 +6,14 @@ import CompanyAppointmentsEditor from '../components/CompanyAppointmentsEditor';
 import AppointmentsList from '../components/AppointmentsList';
 import NewAppointmentForm from '../components/NewAppointmentForm';
 
+const DAY_NAMES = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+const getDefaultHours = () => DAY_NAMES.map((_, index) => ({
+  day_of_week: index,
+  is_open: index !== 0,
+  open_time: '09:00',
+  close_time: index === 6 ? '13:00' : '19:00',
+}));
+
 export default function CompanyPage({ navigate }) {
   const { user, isCompany, logout } = useAuth();
   const [tab, setTab] = useState('dashboard');
@@ -93,14 +101,6 @@ export default function CompanyPage({ navigate }) {
     showToast(next ? 'Atalho da agenda ocultado' : 'Atalho da agenda mostrado');
   };
 
-  const DAY_NAMES = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
-
-  const getDefaultHours = () => DAY_NAMES.map((_, index) => ({
-    day_of_week: index,
-    is_open: index !== 0,
-    open_time: '09:00',
-    close_time: index === 6 ? '13:00' : '19:00',
-  }));
 
   const handleToggleDayOpen = (index, isOpen) => {
     setHours(prev => prev.map((h, i) => i === index ? { ...h, is_open: isOpen } : h));
