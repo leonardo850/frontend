@@ -39,6 +39,7 @@ export default function App() {
       shopId: data.shopId,
       service: data.service,
       token: data.token,
+      tab: data.tab,
     };
 
     switch (to) {
@@ -128,9 +129,16 @@ export default function App() {
                     <span className="nav-label">Início</span>
                   </button>
                 )}
-                <button className={`nav-btn`} onClick={() => navigate('appointments')}>
+                <button className={`nav-btn`} onClick={() => isCompany ? navigate('company', { tab: 'appointments' }) : navigate('appointments')}>
                   <span className="nav-icon">📅</span>
-                  <span className="nav-label">Agendados</span>
+                  <span className="nav-label">{isCompany ? 'Agenda' : 'Agendados'}</span>
+                </button>
+                <button className={`nav-btn`} onClick={() => {
+                  navigate('login');
+                  setTimeout(() => window.dispatchEvent(new CustomEvent('lebux-open-help')), 50);
+                }}>
+                  <span className="nav-icon">❓</span>
+                  <span className="nav-label">Ajuda</span>
                 </button>
                 <button className={`nav-btn`} onClick={() => navigate('login')}>
                   <span className="nav-icon">👤</span>

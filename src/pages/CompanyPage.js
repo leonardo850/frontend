@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import api from '../lib/api';
 import CompanyHoursEditor from '../components/CompanyHoursEditor';
@@ -16,7 +17,8 @@ const getDefaultHours = () => DAY_NAMES.map((_, index) => ({
 
 export default function CompanyPage({ navigate }) {
   const { user, isCompany, logout } = useAuth();
-  const [tab, setTab] = useState('dashboard');
+  const location = useLocation();
+  const [tab, setTab] = useState(location.state?.tab === 'appointments' ? 'appointments' : 'dashboard');
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState(null);
   const [clients, setClients] = useState([]);
@@ -73,11 +75,12 @@ export default function CompanyPage({ navigate }) {
 
   // Form para novo agendamento
   const [newAppt, setNewAppt] = useState({
-    user_id: '', client_search: '', barbershop_id: '', service_id: '',
+    user_id: '', client_search: '', barbershop_id: '', service_id: '', barber_id: '',
     date: '', start_time: '', notes: '',
   });
   const [clientResults, setClientResults] = useState([]);
   const [services, setServices] = useState([]);
+  const [professionals, setProfessionals] = useState([]);
   const [submitting, setSubmitting] = useState(false);
 
   // Estado para horários na aba agendamentos
@@ -113,7 +116,7 @@ export default function CompanyPage({ navigate }) {
   const handleSlotClick = (date, time) => {
     setSelectedAppt(null);
     setShowCreateForm(true);
-    const shopId = filterShopId || '';
+    const shopId = filterShopId || (shops.length === 1 ? shops[0].id : '');
     setNewAppt(prev => ({
       ...prev,
       date,
@@ -193,12 +196,32 @@ export default function CompanyPage({ navigate }) {
     } catch { setApptHours([]); }
   }, []);
 
+  const loadShopServices = useCallback(async (shopId) => {
+    if (!shopId) { setServices([]); setApptHours([]); return; }
+    fetchApptHours(shopId);
+    try {
+      const { data: shopData } = await api.get(`/api/barbershops/${shopId}`);
+      setServices(shopData?.services?.length ? shopData.services : []);
+    } catch { setServices([]); }
+  }, [fetchApptHours]);
+
   const fetchShops = useCallback(async () => {
     try {
       const { data: res } = await api.get('/api/company/barbershops');
-      setShops(res?.barbershops || []);
-    } catch { setShops([]); }
-  }, []);
+      const ownedShops = res?.barbershops || [];
+      setShops(ownedShops);
+
+      if (ownedShops.length === 1) {
+        const ownedShopId = ownedShops[0].id;
+        setFilterShopId(ownedShopId);
+        setHoursShopId(ownedShopId);
+        setNewAppt(prev => ({ ...prev, barbershop_id: prev.barbershop_id || ownedShopId }));
+        loadShopServices(ownedShopId);
+      }
+      const { data: professionalsRes } = await api.get('/api/company/professionals');
+      setProfessionals(professionalsRes?.professionals || []);
+    } catch { setShops([]); setProfessionals([]); }
+  }, [loadShopServices]);
 
   useEffect(() => {
     if (tab === 'dashboard') fetchReports();
@@ -222,17 +245,8 @@ export default function CompanyPage({ navigate }) {
     setClientResults([]);
   };
 
-  const loadShopServices = async (shopId) => {
-    if (!shopId) { setServices([]); setApptHours([]); return; }
-    fetchApptHours(shopId);
-    try {
-      const { data: shopData } = await api.get(`/api/barbershops/${shopId}`);
-      setServices(shopData?.services?.length ? shopData.services : []);
-    } catch { setServices([]); }
-  };
-
   const handleShopChange = (shopId) => {
-    setNewAppt(prev => ({ ...prev, barbershop_id: shopId, service_id: '' }));
+    setNewAppt(prev => ({ ...prev, barbershop_id: shopId, service_id: '', barber_id: '' }));
     loadShopServices(shopId);
   };
 
@@ -254,13 +268,14 @@ export default function CompanyPage({ navigate }) {
         user_id: newAppt.user_id,
         barbershop_id: newAppt.barbershop_id,
         service_id: newAppt.service_id,
+        barber_id: newAppt.barber_id || null,
         date: newAppt.date,
         start_time: newAppt.start_time,
         notes: newAppt.notes,
       });
       showToast('Agendamento criado!');
       setShowCreateForm(false);
-      setNewAppt({ user_id: '', client_search: '', barbershop_id: '', service_id: '', date: '', start_time: '', notes: '' });
+      setNewAppt({ user_id: '', client_search: '', barbershop_id: shops.length === 1 ? shops[0].id : '', service_id: '', barber_id: '', date: '', start_time: '', notes: '' });
       setServices([]);
       fetchAppointments();
     } catch (err) {
@@ -288,7 +303,8 @@ export default function CompanyPage({ navigate }) {
           <div className="logo-text" style={{ fontSize: 20 }}>LE<span>BUX</span></div>
           <div style={{ fontSize: 12, color: 'var(--muted)' }}>Painel da Empresa</div>
         </div>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+          <button className="btn-primary" onClick={() => setTab('appointments')}>+ Novo agendamento</button>
           <button className="btn-secondary" onClick={() => navigate('shop-day', { shopId: hoursShopId || (shops[0] && shops[0].id), date: selectedDate || todayStr })}>
             Ver agenda do dia
           </button>
@@ -425,6 +441,7 @@ export default function CompanyPage({ navigate }) {
               handleShopChange={handleShopChange}
               handleCreateAppointment={handleCreateAppointment}
               submitting={submitting}
+              professionals={professionals}
               onClose={() => setShowCreateForm(false)}
             />
           )}

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 
 export default function CompanyAppointmentsEditor({
   calendarDate,
@@ -31,6 +31,14 @@ export default function CompanyAppointmentsEditor({
   handleFilterShopChange,
 }) {
   const DAY_NAMES = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+
+  useEffect(() => {
+    if (!selectedDate) return;
+    const timeout = setTimeout(() => {
+      document.querySelector('#appointment-slots button:not([disabled])')?.focus();
+    }, 180);
+    return () => clearTimeout(timeout);
+  }, [selectedDate, slotFilter, clientFilter, filterShopId]);
 
   return (
     <div style={{ padding: '0 20px' }}>
@@ -74,7 +82,12 @@ export default function CompanyAppointmentsEditor({
             const isSelected = dateStr === selectedDate;
             const isToday = dateStr === todayStr;
             return (
-              <button key={dateStr} onClick={() => setSelectedDate(dateStr)}
+              <button key={dateStr} onClick={() => {
+                setSelectedDate(dateStr);
+                window.requestAnimationFrame(() => {
+                  document.getElementById('appointment-slots')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                });
+              }}
                 style={{
                   background: isSelected ? 'var(--gold)' : isToday ? 'var(--dark3)' : 'transparent',
                   color: isSelected ? '#0F0F0F' : hasAppt ? 'var(--gold)' : 'var(--text)',
@@ -93,7 +106,7 @@ export default function CompanyAppointmentsEditor({
 
       {/* Grade de horários */}
       {selectedDate && (
-        <div style={{ marginBottom: 12 }}>
+        <div id="appointment-slots" style={{ marginBottom: 12 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
             <div style={{ fontWeight: 600, fontSize: 14 }}>
               {new Date(selectedDate + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}
